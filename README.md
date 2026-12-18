@@ -1,5 +1,6 @@
 # Nuvola Cloudflare Turnstile Authenticator Bundle
 [![.github/workflows/main.yaml](https://github.com/nuvolapl/cf-turnstile-authenticator-bundle/actions/workflows/main.yaml/badge.svg)](https://github.com/nuvolapl/cf-turnstile-authenticator-bundle/actions/workflows/main.yaml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
 This bundle verifies the response from [Cloudflare Turnstile](https://www.cloudflare.com/products/turnstile/) and protects routes that require a valid captcha.
 
@@ -13,6 +14,8 @@ This bundle verifies the response from [Cloudflare Turnstile](https://www.cloudf
 cf_turnstile_authenticator:
     secret_key: '%env(string:CF_TURNSTILE_AUTHENTICATOR_SECRET_KEY)%'
     header_name: x-cf-turnstile-response # optional, this is the default
+    hostname: api.nuvola.pl              # optional, expected hostname for strict mode
+    strict: '%env(bool:TURNSTILE_STRICT)%' # optional, verify action + hostname, default false
 ```
 
 - add the `CF_TURNSTILE_AUTHENTICATOR_SECRET_KEY` environment variable to the `.env` file with a [dummy secret key](https://developers.cloudflare.com/turnstile/reference/testing/#dummy-sitekeys-and-secret-keys/)
@@ -51,13 +54,15 @@ use Symfony\Component\HttpFoundation\Response;
 
 final class PublicController extends AbstractController
 {
-    #[RequiredCaptcha]
+    #[RequiredCaptcha(action: 'draft')]
     public function users(): Response
     {
         // ...
     }
 }
 ```
+
+The optional `action` is the [Turnstile action](https://developers.cloudflare.com/turnstile/get-started/client-side-rendering/) expected for this endpoint (`draft`, `publish`, `search`, ...).
 
 The bundle registers a controller listener that verifies the `x-cf-turnstile-response` header on every matched controller carrying the attribute:
 
@@ -74,6 +79,12 @@ Errors are returned as `application/problem+json` (RFC 7807):
   "detail": "Captcha response is required."
 }
 ```
+
+### Strict mode
+
+When `strict: true` is set, the bundle additionally verifies the `action` and `hostname` returned by Cloudflare against the expected values (`#[RequiredCaptcha(action: ...)]` and the configured `hostname`). A mismatch is rejected with `403 Forbidden`.
+
+Verification fails closed: a network error or timeout (3 s connection / 5 s total) is treated as an invalid captcha and returns `403`, never a pass-through or a `500`.
 
 ```shell
 curl -H "x-cf-turnstile-response: $RESPONSE" https://api.nuvola.pl/api/public/users/7ff847d9-a2e0-4f93-9c00-b59ecd51a766

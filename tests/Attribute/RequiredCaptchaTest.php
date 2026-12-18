@@ -23,4 +23,14 @@ class RequiredCaptchaTest extends TestCase
             $attribute->flags
         );
     }
+
+    public function testActionDefaultsToNull(): void
+    {
+        self::assertNull((new RequiredCaptcha())->action);
+    }
+
+    public function testActionIsConfigurable(): void
+    {
+        self::assertSame('draft', (new RequiredCaptcha(action: 'draft'))->action);
+    }
 }

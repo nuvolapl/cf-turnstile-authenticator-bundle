@@ -6,7 +6,7 @@ namespace Nuvola\CloudflareTurnstileAuthenticatorBundle\Tests\DependencyInjectio
 
 use Nuvola\CloudflareTurnstileAuthenticatorBundle\DependencyInjection\CloudflareTurnstileAuthenticatorExtension;
 use Nuvola\CloudflareTurnstileAuthenticatorBundle\EventDispatcher\RequiredCaptchaSubscriber;
-use Nuvola\CloudflareTurnstileAuthenticatorBundle\Service\SiteService;
+use Nuvola\CloudflareTurnstileAuthenticatorBundle\Service\TurnstileVerifier;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
 
@@ -21,16 +21,18 @@ class CloudflareTurnstileAuthenticatorExtensionTest extends TestCase
             'endpoint'    => 'http://turnstile.cloudflare.localhost/verify',
             'secret_key'  => 'secret-key',
             'header_name' => 'x-custom-header',
+            'hostname'    => 'api.example.com',
+            'strict'      => true,
         ];
 
         $extension->loadInternal($mergedConfig, $container);
 
-        $this->assertTrue($container->hasDefinition(SiteService::class));
-
-        $definition = $container->getDefinition(SiteService::class);
+        $definition = $container->getDefinition(TurnstileVerifier::class);
 
         $this->assertSame('http://turnstile.cloudflare.localhost/verify', $definition->getArgument(1));
         $this->assertSame('secret-key', $definition->getArgument(2));
+        $this->assertSame('api.example.com', $definition->getArgument(3));
+        $this->assertTrue($definition->getArgument(4));
 
         $subscriber = $container->getDefinition(RequiredCaptchaSubscriber::class);
 

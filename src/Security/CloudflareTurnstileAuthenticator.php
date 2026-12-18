@@ -5,8 +5,9 @@ declare(strict_types=1);
 namespace Nuvola\CloudflareTurnstileAuthenticatorBundle\Security;
 
 use Nuvola\CloudflareTurnstileAuthenticatorBundle\EventDispatcher\Event\ResponseVerifiedEvent;
+use Nuvola\CloudflareTurnstileAuthenticatorBundle\Exception\CaptchaVerificationException;
 use Nuvola\CloudflareTurnstileAuthenticatorBundle\Security\User\NullUser;
-use Nuvola\CloudflareTurnstileAuthenticatorBundle\Service\SiteServiceInterface;
+use Nuvola\CloudflareTurnstileAuthenticatorBundle\Service\CaptchaVerifierInterface;
 use Symfony\Component\EventDispatcher\EventDispatcherInterface;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -21,15 +22,14 @@ use Symfony\Component\Security\Http\Authenticator\Passport\SelfValidatingPasspor
 use Symfony\Component\Uid\Uuid;
 
 /**
- * @deprecated Use the {@see \Nuvola\CloudflareTurnstileAuthenticatorBundle\Attribute\RequiredCaptcha}
- *             attribute together with the kernel.request subscriber instead.
+ * @deprecated Use the {@see \Nuvola\CloudflareTurnstileAuthenticatorBundle\Attribute\RequiredCaptcha} attribute instead.
  */
 final class CloudflareTurnstileAuthenticator extends AbstractAuthenticator
 {
     private const HEADER_NAME = 'x-cf-turnstile-response';
 
     public function __construct(
-        private readonly SiteServiceInterface $siteService,
+        private readonly CaptchaVerifierInterface $verifier,
         private readonly ?EventDispatcherInterface $eventDispatcher = null,
     ) {}
 
@@ -51,8 +51,8 @@ final class CloudflareTurnstileAuthenticator extends AbstractAuthenticator
         $idempotencyKey = Uuid::v5(Uuid::fromString(Uuid::NAMESPACE_DNS), hash('ripemd160', $response))->toRfc4122();
 
         try {
-            $this->siteService->verify($response, $idempotencyKey, $request->getClientIp());
-        } catch (\RuntimeException $e) {
+            $this->verifier->verify($response, $request->getClientIp());
+        } catch (CaptchaVerificationException $e) {
             throw new TokenNotFoundException('Invalid token.', 0, $e);
         }
 
@@ -72,9 +72,6 @@ final class CloudflareTurnstileAuthenticator extends AbstractAuthenticator
         );
     }
 
-    // f57edf2a-9f12-52ec-8b95-e9b8dac04ac1
-    // f57edf2a-9f12-52ec-8b95-e9b8dac04ac1
-    // f57edf2a-9f12-52ec-8b95-e9b8dac04ac1
     public function onAuthenticationSuccess(Request $request, TokenInterface $token, string $firewallName): ?Response
     {
         return null;

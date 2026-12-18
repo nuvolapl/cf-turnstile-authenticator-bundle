@@ -7,20 +7,22 @@ services:
     class: Symfony\Contracts\HttpClient\HttpClientInterface
     factory: [ 'Symfony\Component\HttpClient\HttpClient', 'create' ]
 
-  Nuvola\CloudflareTurnstileAuthenticatorBundle\Service\SiteService:
+  Nuvola\CloudflareTurnstileAuthenticatorBundle\Service\TurnstileVerifier:
     - '@nuvola.http_client'
     - ~ # compiled
     - ~ # compiled
+    - ~ # compiled
+    - ~ # compiled
 
-  Nuvola\CloudflareTurnstileAuthenticatorBundle\Service\SiteServiceInterface: '@Nuvola\CloudflareTurnstileAuthenticatorBundle\Service\SiteService'
+  Nuvola\CloudflareTurnstileAuthenticatorBundle\Service\CaptchaVerifierInterface: '@Nuvola\CloudflareTurnstileAuthenticatorBundle\Service\TurnstileVerifier'
 
   Nuvola\CloudflareTurnstileAuthenticatorBundle\Security\CloudflareTurnstileAuthenticator:
-    - '@Nuvola\CloudflareTurnstileAuthenticatorBundle\Service\SiteServiceInterface'
+    - '@Nuvola\CloudflareTurnstileAuthenticatorBundle\Service\CaptchaVerifierInterface'
     - '@Symfony\Contracts\EventDispatcher\EventDispatcherInterface'
 
   Nuvola\CloudflareTurnstileAuthenticatorBundle\EventDispatcher\RequiredCaptchaSubscriber:
     arguments:
-      - '@Nuvola\CloudflareTurnstileAuthenticatorBundle\Service\SiteServiceInterface'
+      - '@Nuvola\CloudflareTurnstileAuthenticatorBundle\Service\CaptchaVerifierInterface'
       - ~ # compiled
     tags:
       - { name: kernel.event_subscriber }

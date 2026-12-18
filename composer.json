@@ -1,8 +1,7 @@
 {
   "name": "nuvolapl/cf-turnstile-authenticator-bundle",
-  "type": "library",
-  "license": "proprietary",
-  "minimum-stability": "dev",
+  "type": "symfony-bundle",
+  "license": "MIT",
   "prefer-stable": true,
   "require": {
     "php": "^8.2",

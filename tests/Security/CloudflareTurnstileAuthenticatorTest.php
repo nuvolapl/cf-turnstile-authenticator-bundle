@@ -5,9 +5,10 @@ declare(strict_types=1);
 namespace Nuvola\CloudflareTurnstileAuthenticatorBundle\Tests\Security;
 
 use Nuvola\CloudflareTurnstileAuthenticatorBundle\EventDispatcher\Event\ResponseVerifiedEvent;
+use Nuvola\CloudflareTurnstileAuthenticatorBundle\Exception\CaptchaVerificationException;
 use Nuvola\CloudflareTurnstileAuthenticatorBundle\Security\CloudflareTurnstileAuthenticator;
 use Nuvola\CloudflareTurnstileAuthenticatorBundle\Security\User\NullUser;
-use Nuvola\CloudflareTurnstileAuthenticatorBundle\Service\SiteServiceInterface;
+use Nuvola\CloudflareTurnstileAuthenticatorBundle\Service\CaptchaVerifierInterface;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\EventDispatcher\EventDispatcherInterface;
@@ -20,7 +21,7 @@ use Symfony\Component\Security\Http\Authenticator\Passport\SelfValidatingPasspor
 
 class CloudflareTurnstileAuthenticatorTest extends TestCase
 {
-    private MockObject|SiteServiceInterface $siteServiceMock;
+    private CaptchaVerifierInterface|MockObject $verifierMock;
 
     private EventDispatcherInterface|MockObject $eventDispatcherMock;
 
@@ -28,11 +29,11 @@ class CloudflareTurnstileAuthenticatorTest extends TestCase
 
     protected function setUp(): void
     {
-        $this->siteServiceMock     = $this->createMock(SiteServiceInterface::class);
+        $this->verifierMock        = $this->createMock(CaptchaVerifierInterface::class);
         $this->eventDispatcherMock = $this->createMock(EventDispatcherInterface::class);
 
         $this->authenticator = new CloudflareTurnstileAuthenticator(
-            $this->siteServiceMock,
+            $this->verifierMock,
             $this->eventDispatcherMock
         );
     }
@@ -40,34 +41,25 @@ class CloudflareTurnstileAuthenticatorTest extends TestCase
     public function testSupportsWithHeader(): void
     {
         $request = new Request();
-        $request->headers->set(
-            'x-cf-turnstile-response',
-            'valid-token'
-        );
+        $request->headers->set('x-cf-turnstile-response', 'valid-token');
 
         $this->assertTrue($this->authenticator->supports($request));
     }
 
     public function testSupportsWithoutHeader(): void
     {
-        $request = new Request();
-
-        $this->assertFalse($this->authenticator->supports($request));
+        $this->assertFalse($this->authenticator->supports(new Request()));
     }
 
     public function testAuthenticateWithValidToken(): void
     {
         $request = new Request();
-        $request->headers->set(
-            'x-cf-turnstile-response',
-            'valid-token'
-        );
+        $request->headers->set('x-cf-turnstile-response', 'valid-token');
 
-        $this->siteServiceMock
+        $this->verifierMock
             ->expects($this->once())
             ->method('verify')
-            ->with('valid-token', $this->anything(), $this->anything())
-            ->willReturn(true)
+            ->with('valid-token', $this->anything())
         ;
 
         $this->eventDispatcherMock
@@ -80,10 +72,7 @@ class CloudflareTurnstileAuthenticatorTest extends TestCase
         $passport = $this->authenticator->authenticate($request);
 
         $this->assertInstanceOf(SelfValidatingPassport::class, $passport);
-        $this->assertInstanceOf(
-            UserBadge::class,
-            $passport->getBadge(UserBadge::class)
-        );
+        $this->assertInstanceOf(UserBadge::class, $passport->getBadge(UserBadge::class));
 
         $user = $passport->getBadge(UserBadge::class)->getUserLoader()(
             'f57edf2a-9f12-52ec-8b95-e9b8dac04ac1'
@@ -95,16 +84,12 @@ class CloudflareTurnstileAuthenticatorTest extends TestCase
     public function testAuthenticateWithValidTokenWithResolvedUser(): void
     {
         $request = new Request();
-        $request->headers->set(
-            'x-cf-turnstile-response',
-            'valid-token'
-        );
+        $request->headers->set('x-cf-turnstile-response', 'valid-token');
 
-        $this->siteServiceMock
+        $this->verifierMock
             ->expects($this->once())
             ->method('verify')
-            ->with('valid-token', $this->anything(), $this->anything())
-            ->willReturn(true)
+            ->with('valid-token', $this->anything())
         ;
 
         $event         = new ResponseVerifiedEvent();
@@ -120,12 +105,6 @@ class CloudflareTurnstileAuthenticatorTest extends TestCase
 
         $passport = $this->authenticator->authenticate($request);
 
-        $this->assertInstanceOf(SelfValidatingPassport::class, $passport);
-        $this->assertInstanceOf(
-            UserBadge::class,
-            $passport->getBadge(UserBadge::class)
-        );
-
         $user = $passport->getBadge(UserBadge::class)->getUserLoader()(
             'f57edf2a-9f12-52ec-8b95-e9b8dac04ac1'
         );
@@ -136,16 +115,13 @@ class CloudflareTurnstileAuthenticatorTest extends TestCase
     public function testAuthenticateWithInvalidToken(): void
     {
         $request = new Request();
-        $request->headers->set(
-            'x-cf-turnstile-response',
-            'invalid-token'
-        );
+        $request->headers->set('x-cf-turnstile-response', 'invalid-token');
 
-        $this->siteServiceMock
+        $this->verifierMock
             ->expects($this->once())
             ->method('verify')
-            ->with('invalid-token', $this->anything(), $this->anything())
-            ->willThrowException(new \RuntimeException())
+            ->with('invalid-token', $this->anything())
+            ->willThrowException(new CaptchaVerificationException())
         ;
 
         $this->expectException(TokenNotFoundException::class);
@@ -155,10 +131,8 @@ class CloudflareTurnstileAuthenticatorTest extends TestCase
 
     public function testAuthenticateWithMissingHeader(): void
     {
-        $request = new Request();
-
         $this->expectException(CustomUserMessageAuthenticationException::class);
 
-        $this->authenticator->authenticate($request);
+        $this->authenticator->authenticate(new Request());
     }
 }
