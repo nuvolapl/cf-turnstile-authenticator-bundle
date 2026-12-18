@@ -100,6 +100,7 @@ final class TurnstileVerifierTest extends TestCase
                 static function (array $options) use ($token): bool {
                     return self::SECRET === ($options['body']['secret'] ?? null)
                         && $token === ($options['body']['response'] ?? null)
+                        && !array_key_exists('idempotency_key', $options['body'])
                         && 5.0 === ($options['max_duration'] ?? null)
                         && (!method_exists(HttpOptions::class, 'setMaxConnectDuration') || 3.0 === ($options['max_connect_duration'] ?? null));
                 }
