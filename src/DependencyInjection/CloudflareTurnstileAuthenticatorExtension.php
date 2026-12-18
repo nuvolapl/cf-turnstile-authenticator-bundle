@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Nuvola\CloudflareTurnstileAuthenticatorBundle\DependencyInjection;
 
+use Nuvola\CloudflareTurnstileAuthenticatorBundle\EventDispatcher\RequiredCaptchaSubscriber;
 use Nuvola\CloudflareTurnstileAuthenticatorBundle\Service\SiteService;
 use Symfony\Component\Config\FileLocator;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
@@ -24,6 +25,9 @@ final class CloudflareTurnstileAuthenticatorExtension extends ConfigurableExtens
         $definition = $container->getDefinition(SiteService::class);
         $definition->replaceArgument(1, $mergedConfig['endpoint']);
         $definition->replaceArgument(2, $mergedConfig['secret_key']);
+
+        $definition = $container->getDefinition(RequiredCaptchaSubscriber::class);
+        $definition->replaceArgument(1, $mergedConfig['header_name']);
     }
 
     public function getAlias(): string

@@ -22,8 +22,9 @@ class ConfigurationTest extends TestCase
         self::assertSame('cf_turnstile_authenticator', $node->getName());
         self::assertSame(
             [
-                'secret_key' => 'secret-key',
-                'endpoint'   => 'https://challenges.cloudflare.com/turnstile/v0/siteverify',
+                'secret_key'  => 'secret-key',
+                'endpoint'    => 'https://challenges.cloudflare.com/turnstile/v0/siteverify',
+                'header_name' => 'x-cf-turnstile-response',
             ],
             $node->finalize(
                 [

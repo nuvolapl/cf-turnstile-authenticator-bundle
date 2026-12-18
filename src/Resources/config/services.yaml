@@ -21,6 +21,7 @@ services:
   Nuvola\CloudflareTurnstileAuthenticatorBundle\EventDispatcher\RequiredCaptchaSubscriber:
     arguments:
       - '@Nuvola\CloudflareTurnstileAuthenticatorBundle\Service\SiteServiceInterface'
+      - ~ # compiled
     tags:
       - { name: kernel.event_subscriber }
 

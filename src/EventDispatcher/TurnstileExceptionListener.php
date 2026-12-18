@@ -7,6 +7,7 @@ namespace Nuvola\CloudflareTurnstileAuthenticatorBundle\EventDispatcher;
 use Nuvola\CloudflareTurnstileAuthenticatorBundle\Exception\TurnstileException;
 use Symfony\Component\EventDispatcher\EventSubscriberInterface;
 use Symfony\Component\HttpFoundation\JsonResponse;
+use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Event\ExceptionEvent;
 use Symfony\Component\HttpKernel\KernelEvents;
 
@@ -28,10 +29,18 @@ final class TurnstileExceptionListener implements EventSubscriberInterface
             return;
         }
 
+        $statusCode = $throwable->getStatusCode();
+
         $event->setResponse(
             new JsonResponse(
-                ['error' => $throwable->getMessage()],
-                $throwable->getStatusCode(),
+                [
+                    'type'   => 'about:blank',
+                    'title'  => Response::$statusTexts[$statusCode],
+                    'status' => $statusCode,
+                    'detail' => $throwable->getMessage(),
+                ],
+                $statusCode,
+                ['Content-Type' => 'application/problem+json'],
             )
         );
     }

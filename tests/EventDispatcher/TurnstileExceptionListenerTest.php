@@ -34,7 +34,7 @@ final class TurnstileExceptionListenerTest extends TestCase
         );
     }
 
-    public function testMissingCaptchaExceptionReturns400Json(): void
+    public function testMissingCaptchaExceptionReturns400ProblemJson(): void
     {
         $event = $this->createEvent(new MissingCaptchaException());
 
@@ -42,13 +42,19 @@ final class TurnstileExceptionListenerTest extends TestCase
 
         self::assertTrue($event->hasResponse());
         self::assertSame(Response::HTTP_BAD_REQUEST, $event->getResponse()->getStatusCode());
+        self::assertSame('application/problem+json', $event->getResponse()->headers->get('Content-Type'));
         self::assertSame(
-            ['error' => 'Captcha response is required.'],
+            [
+                'type'   => 'about:blank',
+                'title'  => 'Bad Request',
+                'status' => 400,
+                'detail' => 'Captcha response is required.',
+            ],
             json_decode($event->getResponse()->getContent(), true, flags: JSON_THROW_ON_ERROR)
         );
     }
 
-    public function testInvalidCaptchaExceptionReturns403Json(): void
+    public function testInvalidCaptchaExceptionReturns403ProblemJson(): void
     {
         $event = $this->createEvent(new InvalidCaptchaException());
 
@@ -56,8 +62,14 @@ final class TurnstileExceptionListenerTest extends TestCase
 
         self::assertTrue($event->hasResponse());
         self::assertSame(Response::HTTP_FORBIDDEN, $event->getResponse()->getStatusCode());
+        self::assertSame('application/problem+json', $event->getResponse()->headers->get('Content-Type'));
         self::assertSame(
-            ['error' => 'Invalid captcha response.'],
+            [
+                'type'   => 'about:blank',
+                'title'  => 'Forbidden',
+                'status' => 403,
+                'detail' => 'Invalid captcha response.',
+            ],
             json_decode($event->getResponse()->getContent(), true, flags: JSON_THROW_ON_ERROR)
         );
     }

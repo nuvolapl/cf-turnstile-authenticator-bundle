@@ -28,7 +28,7 @@ final class RequiredCaptchaSubscriberTest extends TestCase
     {
         $this->siteServiceMock = $this->createMock(SiteServiceInterface::class);
         $this->kernelMock      = $this->createMock(HttpKernelInterface::class);
-        $this->subscriber      = new RequiredCaptchaSubscriber($this->siteServiceMock);
+        $this->subscriber      = new RequiredCaptchaSubscriber($this->siteServiceMock, 'x-cf-turnstile-response');
     }
 
     public function testSubscribedEvents(): void
@@ -136,6 +136,40 @@ final class RequiredCaptchaSubscriberTest extends TestCase
         $event = $this->createEventFromRequest($request);
 
         $this->subscriber->onKernelController($event);
+    }
+
+    public function testCustomHeaderNameIsUsed(): void
+    {
+        $subscriber = new RequiredCaptchaSubscriber($this->siteServiceMock, 'x-custom-header');
+
+        $request = $this->createRequest([MethodProtectedController::class, 'protectedAction']);
+        $request->headers->set('x-custom-header', 'valid-token');
+
+        $this->siteServiceMock
+            ->expects(self::once())
+            ->method('verify')
+            ->with('valid-token', self::anything(), self::anything())
+            ->willReturn(true)
+        ;
+
+        $subscriber->onKernelController($this->createEventFromRequest($request));
+    }
+
+    public function testCustomHeaderNameMissingThrowsMissing(): void
+    {
+        $subscriber = new RequiredCaptchaSubscriber($this->siteServiceMock, 'x-custom-header');
+
+        $request = $this->createRequest([MethodProtectedController::class, 'protectedAction']);
+        $request->headers->set('x-cf-turnstile-response', 'valid-token');
+
+        $this->siteServiceMock->expects(self::never())->method('verify');
+
+        $this->assertThrows(
+            MissingCaptchaException::class,
+            Response::HTTP_BAD_REQUEST,
+            'Captcha response is required.',
+            fn () => $subscriber->onKernelController($this->createEventFromRequest($request))
+        );
     }
 
     private function assertThrows(string $exceptionClass, int $statusCode, string $message, callable $callback): void

@@ -12,6 +12,7 @@ This bundle verifies the response from [Cloudflare Turnstile](https://www.cloudf
 ```yaml
 cf_turnstile_authenticator:
     secret_key: '%env(string:CF_TURNSTILE_AUTHENTICATOR_SECRET_KEY)%'
+    header_name: x-cf-turnstile-response # optional, this is the default
 ```
 
 - add the `CF_TURNSTILE_AUTHENTICATOR_SECRET_KEY` environment variable to the `.env` file with a [dummy secret key](https://developers.cloudflare.com/turnstile/reference/testing/#dummy-sitekeys-and-secret-keys/)
@@ -60,8 +61,19 @@ final class PublicController extends AbstractController
 
 The bundle registers a controller listener that verifies the `x-cf-turnstile-response` header on every matched controller carrying the attribute:
 
-- missing or empty header -> `400 Bad Request` (`{"error":"Captcha response is required."}`)
-- invalid token -> `403 Forbidden` (`{"error":"Invalid captcha response."}`)
+- missing or empty header -> `400 Bad Request`
+- invalid token -> `403 Forbidden`
+
+Errors are returned as `application/problem+json` (RFC 7807):
+
+```json
+{
+  "type": "about:blank",
+  "title": "Bad Request",
+  "status": 400,
+  "detail": "Captcha response is required."
+}
+```
 
 ```shell
 curl -H "x-cf-turnstile-response: $RESPONSE" https://api.nuvola.pl/api/public/users/7ff847d9-a2e0-4f93-9c00-b59ecd51a766

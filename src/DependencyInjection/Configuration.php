@@ -18,6 +18,7 @@ final class Configuration implements ConfigurationInterface
             ->children()
             ->scalarNode('endpoint')->cannotBeEmpty()->defaultValue(self::DEFAULT_CF_TRUNSTILE_ENDPOINT)->end()
             ->scalarNode('secret_key')->isRequired()->cannotBeEmpty()->end()
+            ->scalarNode('header_name')->cannotBeEmpty()->defaultValue('x-cf-turnstile-response')->end()
             ->end()
             ->end()
         ;

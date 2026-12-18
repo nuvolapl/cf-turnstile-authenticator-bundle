@@ -15,10 +15,11 @@ use Symfony\Component\Uid\Uuid;
 
 final class RequiredCaptchaSubscriber implements EventSubscriberInterface
 {
-    private const HEADER_NAME = 'x-cf-turnstile-response';
+    public const DEFAULT_HEADER_NAME = 'x-cf-turnstile-response';
 
     public function __construct(
         private readonly SiteServiceInterface $siteService,
+        private readonly string $headerName,
     ) {}
 
     public static function getSubscribedEvents(): array
@@ -39,9 +40,9 @@ final class RequiredCaptchaSubscriber implements EventSubscriberInterface
         }
 
         $request  = $event->getRequest();
-        $response = $request->headers->get(self::HEADER_NAME);
+        $response = $request->headers->get($this->headerName);
 
-        if (null === $response || '' === $response) {
+        if (empty($response)) {
             throw new MissingCaptchaException();
         }
 
