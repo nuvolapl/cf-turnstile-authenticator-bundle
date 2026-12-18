@@ -38,6 +38,7 @@ final class TurnstileExceptionListener implements EventSubscriberInterface
                     'title'  => Response::$statusTexts[$statusCode],
                     'status' => $statusCode,
                     'detail' => $throwable->getMessage(),
+                    'code'   => $throwable->getErrorCode(),
                 ],
                 $statusCode,
                 ['Content-Type' => 'application/problem+json'],

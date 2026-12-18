@@ -9,5 +9,6 @@ final class RequiredCaptcha
 {
     public function __construct(
         public readonly ?string $action = null,
+        public readonly ?bool $skipAuthenticated = null,
     ) {}
 }

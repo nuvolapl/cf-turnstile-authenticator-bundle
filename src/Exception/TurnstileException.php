@@ -8,4 +8,5 @@ use Symfony\Component\HttpKernel\Exception\HttpException;
 
 abstract class TurnstileException extends HttpException
 {
+    abstract public function getErrorCode(): string;
 }

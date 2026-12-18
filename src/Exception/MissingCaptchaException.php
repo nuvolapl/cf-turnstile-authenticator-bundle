@@ -12,4 +12,9 @@ final class MissingCaptchaException extends TurnstileException
     {
         parent::__construct(Response::HTTP_BAD_REQUEST, 'Captcha response is required.', $previous);
     }
+
+    public function getErrorCode(): string
+    {
+        return 'captcha_required';
+    }
 }

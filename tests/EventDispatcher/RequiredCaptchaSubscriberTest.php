@@ -16,6 +16,9 @@ use PHPUnit\Framework\TestCase;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpKernel\Event\ControllerEvent;
 use Symfony\Component\HttpKernel\HttpKernelInterface;
+use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorage;
+use Symfony\Component\Security\Core\Authentication\Token\UsernamePasswordToken;
+use Symfony\Component\Security\Core\User\InMemoryUser;
 
 final class RequiredCaptchaSubscriberTest extends TestCase
 {
@@ -113,6 +116,35 @@ final class RequiredCaptchaSubscriberTest extends TestCase
         $subscriber->onKernelController($this->event([MethodProtectedController::class, 'protectedAction'], 'valid-token'));
     }
 
+    #[DataProvider('skipAuthenticatedCases')]
+    public function testSkipAuthenticated(bool $configSkip, string $method, bool $loggedIn, bool $expectSkip): void
+    {
+        $tokenStorage = new TokenStorage();
+
+        if ($loggedIn) {
+            $tokenStorage->setToken(new UsernamePasswordToken(new InMemoryUser('user', null), 'main'));
+        }
+
+        $subscriber = new RequiredCaptchaSubscriber($this->verifierMock, 'x-cf-turnstile-response', $configSkip, $tokenStorage);
+
+        $this->verifierMock->expects(self::never())->method('verify');
+
+        if (!$expectSkip) {
+            $this->expectException(MissingCaptchaException::class);
+        }
+
+        $subscriber->onKernelController($this->event([SkipAuthenticatedController::class, $method]));
+    }
+
+    public static function skipAuthenticatedCases(): iterable
+    {
+        yield 'config on, logged in' => [true, 'defaultAction', true, true];
+        yield 'config on, anonymous' => [true, 'defaultAction', false, false];
+        yield 'config off, logged in' => [false, 'defaultAction', true, false];
+        yield 'attribute on, logged in' => [false, 'skipAction', true, true];
+        yield 'attribute off overrides config' => [true, 'noSkipAction', true, false];
+    }
+
     private function event(string|array $controller, ?string $header = null, string $headerName = 'x-cf-turnstile-response'): ControllerEvent
     {
         $request = new Request();
@@ -142,6 +174,18 @@ final class MethodProtectedController
 final class ClassProtectedController
 {
     public static function anyAction(): void {}
+}
+
+final class SkipAuthenticatedController
+{
+    #[RequiredCaptcha]
+    public static function defaultAction(): void {}
+
+    #[RequiredCaptcha(skipAuthenticated: true)]
+    public static function skipAction(): void {}
+
+    #[RequiredCaptcha(skipAuthenticated: false)]
+    public static function noSkipAction(): void {}
 }
 
 final class ActionProtectedController

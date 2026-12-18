@@ -12,4 +12,9 @@ final class InvalidCaptchaException extends TurnstileException
     {
         parent::__construct(Response::HTTP_FORBIDDEN, 'Invalid captcha response.', $previous);
     }
+
+    public function getErrorCode(): string
+    {
+        return 'captcha_invalid';
+    }
 }

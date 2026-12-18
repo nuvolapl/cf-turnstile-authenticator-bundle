@@ -12,6 +12,7 @@ use Nuvola\CloudflareTurnstileAuthenticatorBundle\Service\CaptchaVerifierInterfa
 use Symfony\Component\EventDispatcher\EventSubscriberInterface;
 use Symfony\Component\HttpKernel\Event\ControllerEvent;
 use Symfony\Component\HttpKernel\KernelEvents;
+use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInterface;
 
 final class RequiredCaptchaSubscriber implements EventSubscriberInterface
 {
@@ -20,6 +21,8 @@ final class RequiredCaptchaSubscriber implements EventSubscriberInterface
     public function __construct(
         private readonly CaptchaVerifierInterface $verifier,
         private readonly string $headerName,
+        private readonly bool $skipAuthenticated = false,
+        private readonly ?TokenStorageInterface $tokenStorage = null,
     ) {}
 
     public static function getSubscribedEvents(): array
@@ -41,7 +44,12 @@ final class RequiredCaptchaSubscriber implements EventSubscriberInterface
             return;
         }
 
-        $action   = $attributes[array_key_last($attributes)]->action;
+        $attribute = $attributes[array_key_last($attributes)];
+
+        if (($attribute->skipAuthenticated ?? $this->skipAuthenticated) && null !== $this->tokenStorage?->getToken()?->getUser()) {
+            return;
+        }
+
         $request  = $event->getRequest();
         $response = $request->headers->get($this->headerName);
 
@@ -50,7 +58,7 @@ final class RequiredCaptchaSubscriber implements EventSubscriberInterface
         }
 
         try {
-            $this->verifier->verify($response, $request->getClientIp(), $action);
+            $this->verifier->verify($response, $request->getClientIp(), $attribute->action);
         } catch (CaptchaVerificationException $e) {
             throw new InvalidCaptchaException($e);
         }

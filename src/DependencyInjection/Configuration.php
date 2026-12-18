@@ -21,6 +21,8 @@ final class Configuration implements ConfigurationInterface
             ->scalarNode('header_name')->cannotBeEmpty()->defaultValue('x-cf-turnstile-response')->end()
             ->scalarNode('hostname')->defaultNull()->end()
             ->booleanNode('strict')->defaultFalse()->end()
+            ->booleanNode('skip_authenticated')->defaultFalse()->end()
+            ->scalarNode('http_client')->defaultNull()->end()
             ->end()
             ->end()
         ;

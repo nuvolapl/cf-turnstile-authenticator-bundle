@@ -9,6 +9,7 @@ use Nuvola\CloudflareTurnstileAuthenticatorBundle\Service\TurnstileVerifier;
 use Symfony\Component\Config\FileLocator;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
 use Symfony\Component\DependencyInjection\Loader\YamlFileLoader;
+use Symfony\Component\DependencyInjection\Reference;
 use Symfony\Component\HttpKernel\DependencyInjection\ConfigurableExtension;
 
 final class CloudflareTurnstileAuthenticatorExtension extends ConfigurableExtension
@@ -28,8 +29,13 @@ final class CloudflareTurnstileAuthenticatorExtension extends ConfigurableExtens
         $definition->replaceArgument(3, $mergedConfig['hostname']);
         $definition->replaceArgument(4, $mergedConfig['strict']);
 
+        if (null !== ($mergedConfig['http_client'] ?? null)) {
+            $definition->replaceArgument(0, new Reference($mergedConfig['http_client']));
+        }
+
         $definition = $container->getDefinition(RequiredCaptchaSubscriber::class);
         $definition->replaceArgument(1, $mergedConfig['header_name']);
+        $definition->replaceArgument(2, $mergedConfig['skip_authenticated'] ?? false);
     }
 
     public function getAlias(): string

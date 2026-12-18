@@ -16,7 +16,11 @@ cf_turnstile_authenticator:
     header_name: x-cf-turnstile-response # optional, this is the default
     hostname: api.nuvola.pl              # optional, expected hostname for strict mode
     strict: '%env(bool:TURNSTILE_STRICT)%' # optional, verify action + hostname, default false
+    skip_authenticated: true               # optional, skip captcha for logged-in users, default false
+    http_client: http_client               # optional, HTTP client service id (e.g. to swap for MockHttpClient in tests)
 ```
+
+`skip_authenticated` can be overridden per endpoint: `#[RequiredCaptcha(skipAuthenticated: true)]`.
 
 - add the `CF_TURNSTILE_AUTHENTICATOR_SECRET_KEY` environment variable to the `.env` file with a [dummy secret key](https://developers.cloudflare.com/turnstile/reference/testing/#dummy-sitekeys-and-secret-keys/)
 - add the `CF_TURNSTILE_AUTHENTICATOR_SECRET_KEY` environment variable to the `.env.local` file with the secret key from [Cloudflare Turnstile](https://www.cloudflare.com/products/turnstile/)
@@ -28,7 +32,7 @@ cf_turnstile_authenticator:
 - Run the following command to install the bundle:
 
 ```shell
-composer require nuvola/cloudflare-turnstile-authenticator-bundle
+composer require nuvolapl/cf-turnstile-authenticator-bundle
 ```
 - add the bundle to the `./config/bundles.php` file:
 
@@ -67,7 +71,7 @@ The optional `action` is the [Turnstile action](https://developers.cloudflare.co
 The bundle registers a controller listener that verifies the `x-cf-turnstile-response` header on every matched controller carrying the attribute:
 
 - missing or empty header -> `400 Bad Request`
-- invalid token -> `403 Forbidden`
+- invalid token -> `403 Forbidden` (`code: captcha_invalid`)
 
 Errors are returned as `application/problem+json` (RFC 7807):
 
@@ -76,7 +80,8 @@ Errors are returned as `application/problem+json` (RFC 7807):
   "type": "about:blank",
   "title": "Bad Request",
   "status": 400,
-  "detail": "Captcha response is required."
+  "detail": "Captcha response is required.",
+  "code": "captcha_required"
 }
 ```
 

@@ -24,6 +24,8 @@ services:
     arguments:
       - '@Nuvola\CloudflareTurnstileAuthenticatorBundle\Service\CaptchaVerifierInterface'
       - ~ # compiled
+      - ~ # compiled
+      - '@?security.token_storage'
     tags:
       - { name: kernel.event_subscriber }
 

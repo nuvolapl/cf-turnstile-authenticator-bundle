@@ -33,7 +33,7 @@ final class TurnstileExceptionListenerTest extends TestCase
     }
 
     #[DataProvider('turnstileExceptions')]
-    public function testReturnsProblemJson(TurnstileException $exception, int $status, string $title, string $detail): void
+    public function testReturnsProblemJson(TurnstileException $exception, int $status, string $title, string $detail, string $code): void
     {
         $event = $this->event($exception);
 
@@ -43,15 +43,15 @@ final class TurnstileExceptionListenerTest extends TestCase
         self::assertSame($status, $response->getStatusCode());
         self::assertSame('application/problem+json', $response->headers->get('Content-Type'));
         self::assertSame(
-            ['type' => 'about:blank', 'title' => $title, 'status' => $status, 'detail' => $detail],
+            ['type' => 'about:blank', 'title' => $title, 'status' => $status, 'detail' => $detail, 'code' => $code],
             json_decode($response->getContent(), true, flags: JSON_THROW_ON_ERROR),
         );
     }
 
     public static function turnstileExceptions(): iterable
     {
-        yield 'missing' => [new MissingCaptchaException(), Response::HTTP_BAD_REQUEST, 'Bad Request', 'Captcha response is required.'];
-        yield 'invalid' => [new InvalidCaptchaException(), Response::HTTP_FORBIDDEN, 'Forbidden', 'Invalid captcha response.'];
+        yield 'missing' => [new MissingCaptchaException(), Response::HTTP_BAD_REQUEST, 'Bad Request', 'Captcha response is required.', 'captcha_required'];
+        yield 'invalid' => [new InvalidCaptchaException(), Response::HTTP_FORBIDDEN, 'Forbidden', 'Invalid captcha response.', 'captcha_invalid'];
     }
 
     public function testUnrelatedExceptionIsIgnored(): void

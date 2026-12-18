@@ -23,6 +23,8 @@ class CloudflareTurnstileAuthenticatorExtensionTest extends TestCase
             'header_name' => 'x-custom-header',
             'hostname'    => 'api.nuvola.pl',
             'strict'      => true,
+            'skip_authenticated' => true,
+            'http_client' => 'app.http_client',
         ];
 
         $extension->loadInternal($mergedConfig, $container);
@@ -33,10 +35,12 @@ class CloudflareTurnstileAuthenticatorExtensionTest extends TestCase
         $this->assertSame('secret-key', $definition->getArgument(2));
         $this->assertSame('api.nuvola.pl', $definition->getArgument(3));
         $this->assertTrue($definition->getArgument(4));
+        $this->assertSame('app.http_client', (string) $definition->getArgument(0));
 
         $subscriber = $container->getDefinition(RequiredCaptchaSubscriber::class);
 
         $this->assertSame('x-custom-header', $subscriber->getArgument(1));
+        $this->assertTrue($subscriber->getArgument(2));
     }
 
     public function testGetAlias(): void

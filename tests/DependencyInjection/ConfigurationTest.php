@@ -27,6 +27,8 @@ class ConfigurationTest extends TestCase
                 'header_name' => 'x-cf-turnstile-response',
                 'hostname'    => null,
                 'strict'      => false,
+                'skip_authenticated' => false,
+                'http_client' => null,
             ],
             $node->finalize(
                 [
