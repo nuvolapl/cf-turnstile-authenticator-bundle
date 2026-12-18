@@ -23,3 +23,7 @@ services:
       - '@Nuvola\CloudflareTurnstileAuthenticatorBundle\Service\SiteServiceInterface'
     tags:
       - { name: kernel.event_subscriber }
+
+  Nuvola\CloudflareTurnstileAuthenticatorBundle\EventDispatcher\TurnstileExceptionListener:
+    tags:
+      - { name: kernel.event_subscriber }

@@ -58,7 +58,7 @@ final class PublicController extends AbstractController
 }
 ```
 
-The bundle registers a `kernel.request` subscriber that verifies the `x-cf-turnstile-response` header on every matched controller carrying the attribute:
+The bundle registers a controller listener that verifies the `x-cf-turnstile-response` header on every matched controller carrying the attribute:
 
 - missing or empty header -> `400 Bad Request` (`{"error":"Captcha response is required."}`)
 - invalid token -> `403 Forbidden` (`{"error":"Invalid captcha response."}`)
