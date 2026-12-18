@@ -21,7 +21,7 @@ class CloudflareTurnstileAuthenticatorExtensionTest extends TestCase
             'endpoint'    => 'http://turnstile.cloudflare.localhost/verify',
             'secret_key'  => 'secret-key',
             'header_name' => 'x-custom-header',
-            'hostname'    => 'api.example.com',
+            'hostname'    => 'api.nuvola.pl',
             'strict'      => true,
         ];
 
@@ -31,7 +31,7 @@ class CloudflareTurnstileAuthenticatorExtensionTest extends TestCase
 
         $this->assertSame('http://turnstile.cloudflare.localhost/verify', $definition->getArgument(1));
         $this->assertSame('secret-key', $definition->getArgument(2));
-        $this->assertSame('api.example.com', $definition->getArgument(3));
+        $this->assertSame('api.nuvola.pl', $definition->getArgument(3));
         $this->assertTrue($definition->getArgument(4));
 
         $subscriber = $container->getDefinition(RequiredCaptchaSubscriber::class);

@@ -9,6 +9,7 @@ use Nuvola\CloudflareTurnstileAuthenticatorBundle\Service\TurnstileVerifier;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\HttpClient\Exception\TimeoutException;
+use Symfony\Component\HttpClient\HttpOptions;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
 use Symfony\Contracts\HttpClient\ResponseInterface;
 
@@ -57,9 +58,9 @@ final class TurnstileVerifierTest extends TestCase
 
     public function testStrictPassesWhenActionAndHostnameMatch(): void
     {
-        $this->mockResponse(['success' => true, 'action' => 'draft', 'hostname' => 'api.example.com'], 'valid-token');
+        $this->mockResponse(['success' => true, 'action' => 'draft', 'hostname' => 'api.nuvola.pl'], 'valid-token');
 
-        $this->verifier(hostname: 'api.example.com', strict: true)->verify('valid-token', null, 'draft');
+        $this->verifier(hostname: 'api.nuvola.pl', strict: true)->verify('valid-token', null, 'draft');
     }
 
     public function testStrictThrowsOnActionMismatch(): void
@@ -74,12 +75,12 @@ final class TurnstileVerifierTest extends TestCase
 
     public function testStrictThrowsOnHostnameMismatch(): void
     {
-        $this->mockResponse(['success' => true, 'action' => 'draft', 'hostname' => 'evil.example.com'], 'valid-token');
+        $this->mockResponse(['success' => true, 'action' => 'draft', 'hostname' => 'evil.nuvola.pl'], 'valid-token');
 
         $this->expectException(CaptchaVerificationException::class);
-        $this->expectExceptionMessage('Hostname mismatch: expected "api.example.com".');
+        $this->expectExceptionMessage('Hostname mismatch: expected "api.nuvola.pl".');
 
-        $this->verifier(hostname: 'api.example.com', strict: true)->verify('valid-token', null, 'draft');
+        $this->verifier(hostname: 'api.nuvola.pl', strict: true)->verify('valid-token', null, 'draft');
     }
 
     private function verifier(?string $hostname = null, bool $strict = false): TurnstileVerifier
@@ -96,11 +97,12 @@ final class TurnstileVerifierTest extends TestCase
             ->expects(self::once())
             ->method('request')
             ->with('POST', self::ENDPOINT, self::callback(
-                static fn (array $options) =>
-                    self::SECRET === $options['body']['secret']
-                    && $token === $options['body']['response']
-                    && 3.0 === $options['max_connect_duration']
-                    && 5.0 === $options['max_duration']
+                static function (array $options) use ($token): bool {
+                    return self::SECRET === ($options['body']['secret'] ?? null)
+                        && $token === ($options['body']['response'] ?? null)
+                        && 5.0 === ($options['max_duration'] ?? null)
+                        && (!method_exists(HttpOptions::class, 'setMaxConnectDuration') || 3.0 === ($options['max_connect_duration'] ?? null));
+                }
             ))
             ->willReturn($responseMock)
         ;

@@ -38,9 +38,13 @@ final readonly class TurnstileVerifier implements CaptchaVerifierInterface
 
         $options = (new HttpOptions())
             ->setBody($data)
-            ->setMaxConnectDuration(self::CONNECT_TIMEOUT)
             ->setMaxDuration(self::TOTAL_TIMEOUT)
         ;
+
+        // max_connect_duration is available since Symfony 8.1
+        if (method_exists(HttpOptions::class, 'setMaxConnectDuration')) {
+            $options->setMaxConnectDuration(self::CONNECT_TIMEOUT);
+        }
 
         try {
             $result = $this->httpClient->request('POST', $this->endpoint, $options->toArray())->toArray();
