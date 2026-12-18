@@ -26,6 +26,7 @@ services:
       - ~ # compiled
       - ~ # compiled
       - '@?security.token_storage'
+      - ~ # compiled
     tags:
       - { name: kernel.event_subscriber }
 

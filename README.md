@@ -13,6 +13,7 @@ This bundle verifies the response from [Cloudflare Turnstile](https://www.cloudf
 ```yaml
 cf_turnstile_authenticator:
     secret_key: '%env(string:CF_TURNSTILE_AUTHENTICATOR_SECRET_KEY)%'
+    enabled: '%env(bool:TURNSTILE_ENABLED)%' # optional, set to false to turn the protection off, default true
     header_name: x-cf-turnstile-response # optional, this is the default
     hostname: api.nuvola.pl              # optional, expected hostname for strict mode
     strict: '%env(bool:TURNSTILE_STRICT)%' # optional, verify action + hostname, default false

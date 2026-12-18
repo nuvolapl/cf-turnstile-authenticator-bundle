@@ -24,6 +24,7 @@ class CloudflareTurnstileAuthenticatorExtensionTest extends TestCase
             'hostname'    => 'api.nuvola.pl',
             'strict'      => true,
             'skip_authenticated' => true,
+            'enabled'     => false,
             'http_client' => 'app.http_client',
         ];
 
@@ -41,6 +42,7 @@ class CloudflareTurnstileAuthenticatorExtensionTest extends TestCase
 
         $this->assertSame('x-custom-header', $subscriber->getArgument(1));
         $this->assertTrue($subscriber->getArgument(2));
+        $this->assertFalse($subscriber->getArgument(4));
     }
 
     public function testGetAlias(): void

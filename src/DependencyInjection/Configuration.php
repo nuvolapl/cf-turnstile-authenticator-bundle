@@ -16,6 +16,7 @@ final class Configuration implements ConfigurationInterface
         $treeBuilder = new TreeBuilder('cf_turnstile_authenticator');
         $treeBuilder->getRootNode()
             ->children()
+            ->booleanNode('enabled')->defaultTrue()->end()
             ->scalarNode('endpoint')->cannotBeEmpty()->defaultValue(self::DEFAULT_CF_TRUNSTILE_ENDPOINT)->end()
             ->scalarNode('secret_key')->isRequired()->cannotBeEmpty()->end()
             ->scalarNode('header_name')->cannotBeEmpty()->defaultValue('x-cf-turnstile-response')->end()
