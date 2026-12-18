@@ -36,6 +36,7 @@ final class CloudflareTurnstileAuthenticatorExtension extends ConfigurableExtens
         $definition = $container->getDefinition(RequiredCaptchaSubscriber::class);
         $definition->replaceArgument(1, $mergedConfig['header_name']);
         $definition->replaceArgument(2, $mergedConfig['skip_authenticated'] ?? false);
+        $definition->replaceArgument(4, $mergedConfig['enabled'] ?? true);
     }
 
     public function getAlias(): string

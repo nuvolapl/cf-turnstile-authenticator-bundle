@@ -116,6 +116,15 @@ final class RequiredCaptchaSubscriberTest extends TestCase
         $subscriber->onKernelController($this->event([MethodProtectedController::class, 'protectedAction'], 'valid-token'));
     }
 
+    public function testDisabledSkipsVerification(): void
+    {
+        $subscriber = new RequiredCaptchaSubscriber($this->verifierMock, 'x-cf-turnstile-response', false, null, false);
+
+        $this->verifierMock->expects(self::never())->method('verify');
+
+        $subscriber->onKernelController($this->event([MethodProtectedController::class, 'protectedAction']));
+    }
+
     #[DataProvider('skipAuthenticatedCases')]
     public function testSkipAuthenticated(bool $configSkip, string $method, bool $loggedIn, bool $expectSkip): void
     {

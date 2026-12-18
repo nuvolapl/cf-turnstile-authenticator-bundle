@@ -23,6 +23,7 @@ final class RequiredCaptchaSubscriber implements EventSubscriberInterface
         private readonly string $headerName,
         private readonly bool $skipAuthenticated = false,
         private readonly ?TokenStorageInterface $tokenStorage = null,
+        private readonly bool $enabled = true,
     ) {}
 
     public static function getSubscribedEvents(): array
@@ -34,7 +35,7 @@ final class RequiredCaptchaSubscriber implements EventSubscriberInterface
 
     public function onKernelController(ControllerEvent $event): void
     {
-        if (!$event->isMainRequest()) {
+        if (!$this->enabled || !$event->isMainRequest()) {
             return;
         }
 
