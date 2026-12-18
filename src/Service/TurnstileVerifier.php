@@ -6,7 +6,6 @@ namespace Nuvola\CloudflareTurnstileAuthenticatorBundle\Service;
 
 use Nuvola\CloudflareTurnstileAuthenticatorBundle\Exception\CaptchaVerificationException;
 use Symfony\Component\HttpClient\HttpOptions;
-use Symfony\Component\Uid\Uuid;
 use Symfony\Contracts\HttpClient\Exception\ExceptionInterface;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
 
@@ -29,7 +28,6 @@ final readonly class TurnstileVerifier implements CaptchaVerifierInterface
         $data = [
             'secret' => $this->secretKey,
             'response' => $response,
-            'idempotency_key' => Uuid::v5(Uuid::fromString(Uuid::NAMESPACE_DNS), hash('ripemd160', $response))->toRfc4122(),
         ];
 
         if (null !== $remoteIp) {
