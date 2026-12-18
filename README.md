@@ -1,7 +1,7 @@
-# Nuvola Cloudflare Turnstile Authenticator Bundle 
+# Nuvola Cloudflare Turnstile Authenticator Bundle
 [![.github/workflows/main.yaml](https://github.com/nuvolapl/cf-turnstile-authenticator-bundle/actions/workflows/main.yaml/badge.svg)](https://github.com/nuvolapl/cf-turnstile-authenticator-bundle/actions/workflows/main.yaml)
 
-This bundle provides authentication based on the response from [Cloudflare Turnstile](https://www.cloudflare.com/products/turnstile/).
+This bundle verifies the response from [Cloudflare Turnstile](https://www.cloudflare.com/products/turnstile/) and protects routes that require a valid captcha.
 
 ## Configuration
 
@@ -35,7 +35,45 @@ composer require nuvola/cloudflare-turnstile-authenticator-bundle
 // ...
 ```
 
-- to use the bundle, add the following code to the `./config/packages/security.yaml` file:
+## Usage
+
+Add the `#[RequiredCaptcha]` attribute to a controller class (to protect all of its actions) or to a single action:
+
+```php
+<?php
+
+namespace App\Controller;
+
+use Nuvola\CloudflareTurnstileAuthenticatorBundle\Attribute\RequiredCaptcha;
+use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\HttpFoundation\Response;
+
+final class PublicController extends AbstractController
+{
+    #[RequiredCaptcha]
+    public function users(): Response
+    {
+        // ...
+    }
+}
+```
+
+The bundle registers a `kernel.request` subscriber that verifies the `x-cf-turnstile-response` header on every matched controller carrying the attribute:
+
+- missing or empty header -> `400 Bad Request` (`{"error":"Captcha response is required."}`)
+- invalid token -> `403 Forbidden` (`{"error":"Invalid captcha response."}`)
+
+```shell
+curl -H "x-cf-turnstile-response: $RESPONSE" https://api.nuvola.pl/api/public/users/7ff847d9-a2e0-4f93-9c00-b59ecd51a766
+```
+
+- `$RESPONSE` is a variable that stores [the token retrieved](https://developers.cloudflare.com/turnstile/get-started/client-side-rendering/) in the web browser
+
+## Deprecated: security authenticator
+
+The `CloudflareTurnstileAuthenticator` security authenticator is deprecated. Use the `#[RequiredCaptcha]` attribute instead.
+
+To use the deprecated authenticator, add the following code to the `./config/packages/security.yaml` file:
 
 ```yaml
 security:
@@ -54,10 +92,4 @@ security:
 # ...
 ```
 
-After adding this configuration, only authenticated by [response token](https://developers.cloudflare.com/turnstile/get-started/client-side-rendering/) from the [Cloudflare Turnstile](https://developers.cloudflare.com/turnstile/get-started/server-side-validation/) will be passed.
-
-## Usage
-```shell
-curl -H "x-cf-turnstile-response: $RESPONSE" https://api.nuvola.pl/api/public/users/7ff847d9-a2e0-4f93-9c00-b59ecd51a766
-```
-- $RESPONSE is a variable that stores [the token retrieved](https://developers.cloudflare.com/turnstile/get-started/client-side-rendering/) in the web browser
+After adding this configuration, only requests authenticated by a [response token](https://developers.cloudflare.com/turnstile/get-started/client-side-rendering/) from [Cloudflare Turnstile](https://developers.cloudflare.com/turnstile/get-started/server-side-validation/) will be passed.

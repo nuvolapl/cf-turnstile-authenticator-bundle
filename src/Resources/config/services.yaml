@@ -17,3 +17,9 @@ services:
   Nuvola\CloudflareTurnstileAuthenticatorBundle\Security\CloudflareTurnstileAuthenticator:
     - '@Nuvola\CloudflareTurnstileAuthenticatorBundle\Service\SiteServiceInterface'
     - '@Symfony\Contracts\EventDispatcher\EventDispatcherInterface'
+
+  Nuvola\CloudflareTurnstileAuthenticatorBundle\EventDispatcher\RequiredCaptchaSubscriber:
+    arguments:
+      - '@Nuvola\CloudflareTurnstileAuthenticatorBundle\Service\SiteServiceInterface'
+    tags:
+      - { name: kernel.event_subscriber }

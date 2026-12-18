@@ -20,6 +20,10 @@ use Symfony\Component\Security\Http\Authenticator\Passport\Passport;
 use Symfony\Component\Security\Http\Authenticator\Passport\SelfValidatingPassport;
 use Symfony\Component\Uid\Uuid;
 
+/**
+ * @deprecated Use the {@see \Nuvola\CloudflareTurnstileAuthenticatorBundle\Attribute\RequiredCaptcha}
+ *             attribute together with the kernel.request subscriber instead.
+ */
 final class CloudflareTurnstileAuthenticator extends AbstractAuthenticator
 {
     private const HEADER_NAME = 'x-cf-turnstile-response';
