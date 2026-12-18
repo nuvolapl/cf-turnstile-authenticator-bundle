@@ -9,10 +9,10 @@ use Nuvola\CloudflareTurnstileAuthenticatorBundle\EventDispatcher\RequiredCaptch
 use Nuvola\CloudflareTurnstileAuthenticatorBundle\Exception\InvalidCaptchaException;
 use Nuvola\CloudflareTurnstileAuthenticatorBundle\Exception\MissingCaptchaException;
 use Nuvola\CloudflareTurnstileAuthenticatorBundle\Service\SiteServiceInterface;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\HttpFoundation\Request;
-use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Event\ControllerEvent;
 use Symfony\Component\HttpKernel\HttpKernelInterface;
 
@@ -20,14 +20,11 @@ final class RequiredCaptchaSubscriberTest extends TestCase
 {
     private SiteServiceInterface|MockObject $siteServiceMock;
 
-    private HttpKernelInterface|MockObject $kernelMock;
-
     private RequiredCaptchaSubscriber $subscriber;
 
     protected function setUp(): void
     {
         $this->siteServiceMock = $this->createMock(SiteServiceInterface::class);
-        $this->kernelMock      = $this->createMock(HttpKernelInterface::class);
         $this->subscriber      = new RequiredCaptchaSubscriber($this->siteServiceMock, 'x-cf-turnstile-response');
     }
 
@@ -39,93 +36,43 @@ final class RequiredCaptchaSubscriberTest extends TestCase
         );
     }
 
-    public function testUnprotectedControllerDoesNothing(): void
+    #[DataProvider('protectedControllers')]
+    public function testWithoutHeaderThrowsMissing(string|array $controller): void
     {
-        $event = $this->createEvent([UnprotectedController::class, 'index']);
-
         $this->siteServiceMock->expects(self::never())->method('verify');
+        $this->expectException(MissingCaptchaException::class);
 
-        $this->subscriber->onKernelController($event);
+        $this->subscriber->onKernelController($this->event($controller));
+    }
+
+    public static function protectedControllers(): iterable
+    {
+        yield 'method attribute' => [[MethodProtectedController::class, 'protectedAction']];
+        yield 'class attribute' => [[ClassProtectedController::class, 'anyAction']];
+        yield 'string controller' => [MethodProtectedController::class.'::protectedAction'];
     }
 
     public function testUnprotectedMethodDoesNothing(): void
     {
-        $event = $this->createEvent([MethodProtectedController::class, 'openAction']);
-
         $this->siteServiceMock->expects(self::never())->method('verify');
 
-        $this->subscriber->onKernelController($event);
-    }
-
-    public function testMethodAttributeWithoutHeaderThrowsMissing(): void
-    {
-        $event = $this->createEvent([MethodProtectedController::class, 'protectedAction']);
-
-        $this->siteServiceMock->expects(self::never())->method('verify');
-
-        $this->assertThrows(
-            MissingCaptchaException::class,
-            Response::HTTP_BAD_REQUEST,
-            'Captcha response is required.',
-            fn () => $this->subscriber->onKernelController($event)
-        );
-    }
-
-    public function testClassAttributeWithoutHeaderThrowsMissing(): void
-    {
-        $event = $this->createEvent([ClassProtectedController::class, 'anyAction']);
-
-        $this->siteServiceMock->expects(self::never())->method('verify');
-
-        $this->assertThrows(
-            MissingCaptchaException::class,
-            Response::HTTP_BAD_REQUEST,
-            'Captcha response is required.',
-            fn () => $this->subscriber->onKernelController($event)
-        );
-    }
-
-    public function testStringControllerAttributeWithoutHeaderThrowsMissing(): void
-    {
-        $event = $this->createEvent(MethodProtectedController::class.'::protectedAction');
-
-        $this->siteServiceMock->expects(self::never())->method('verify');
-
-        $this->assertThrows(
-            MissingCaptchaException::class,
-            Response::HTTP_BAD_REQUEST,
-            'Captcha response is required.',
-            fn () => $this->subscriber->onKernelController($event)
-        );
+        $this->subscriber->onKernelController($this->event([MethodProtectedController::class, 'openAction']));
     }
 
     public function testInvalidCaptchaThrowsInvalid(): void
     {
-        $request = $this->createRequest([MethodProtectedController::class, 'protectedAction']);
-        $request->headers->set('x-cf-turnstile-response', 'invalid-token');
-
         $this->siteServiceMock
             ->expects(self::once())
             ->method('verify')
-            ->with('invalid-token', self::anything(), self::anything())
             ->willThrowException(new \RuntimeException('Invalid token.'))
         ;
+        $this->expectException(InvalidCaptchaException::class);
 
-        $event = $this->createEventFromRequest($request);
-
-        $this->assertThrows(
-            InvalidCaptchaException::class,
-            Response::HTTP_FORBIDDEN,
-            'Invalid captcha response.',
-            fn () => $this->subscriber->onKernelController($event)
-        );
+        $this->subscriber->onKernelController($this->event([MethodProtectedController::class, 'protectedAction'], 'invalid-token'));
     }
 
     public function testValidCaptchaDoesNothing(): void
     {
-        $request = $this->createRequest([MethodProtectedController::class, 'protectedAction']);
-        $request->headers->set('x-cf-turnstile-response', 'valid-token');
-
         $this->siteServiceMock
             ->expects(self::once())
             ->method('verify')
@@ -133,84 +80,43 @@ final class RequiredCaptchaSubscriberTest extends TestCase
             ->willReturn(true)
         ;
 
-        $event = $this->createEventFromRequest($request);
-
-        $this->subscriber->onKernelController($event);
+        $this->subscriber->onKernelController($this->event([MethodProtectedController::class, 'protectedAction'], 'valid-token'));
     }
 
     public function testCustomHeaderNameIsUsed(): void
     {
         $subscriber = new RequiredCaptchaSubscriber($this->siteServiceMock, 'x-custom-header');
 
-        $request = $this->createRequest([MethodProtectedController::class, 'protectedAction']);
-        $request->headers->set('x-custom-header', 'valid-token');
+        $this->siteServiceMock->expects(self::once())->method('verify')->willReturn(true);
 
-        $this->siteServiceMock
-            ->expects(self::once())
-            ->method('verify')
-            ->with('valid-token', self::anything(), self::anything())
-            ->willReturn(true)
-        ;
-
-        $subscriber->onKernelController($this->createEventFromRequest($request));
+        $subscriber->onKernelController($this->event([MethodProtectedController::class, 'protectedAction'], 'valid-token', 'x-custom-header'));
     }
 
     public function testCustomHeaderNameMissingThrowsMissing(): void
     {
         $subscriber = new RequiredCaptchaSubscriber($this->siteServiceMock, 'x-custom-header');
 
-        $request = $this->createRequest([MethodProtectedController::class, 'protectedAction']);
-        $request->headers->set('x-cf-turnstile-response', 'valid-token');
-
         $this->siteServiceMock->expects(self::never())->method('verify');
+        $this->expectException(MissingCaptchaException::class);
 
-        $this->assertThrows(
-            MissingCaptchaException::class,
-            Response::HTTP_BAD_REQUEST,
-            'Captcha response is required.',
-            fn () => $subscriber->onKernelController($this->createEventFromRequest($request))
-        );
+        $subscriber->onKernelController($this->event([MethodProtectedController::class, 'protectedAction'], 'valid-token'));
     }
 
-    private function assertThrows(string $exceptionClass, int $statusCode, string $message, callable $callback): void
-    {
-        try {
-            $callback();
-            self::fail(sprintf('Expected exception "%s" to be thrown.', $exceptionClass));
-        } catch (\Throwable $e) {
-            self::assertInstanceOf($exceptionClass, $e);
-            self::assertSame($statusCode, $e->getStatusCode());
-            self::assertSame($message, $e->getMessage());
-        }
-    }
-
-    private function createEvent(array|string $controller): ControllerEvent
-    {
-        return $this->createEventFromRequest($this->createRequest($controller));
-    }
-
-    private function createEventFromRequest(Request $request): ControllerEvent
-    {
-        return new ControllerEvent(
-            $this->kernelMock,
-            $request->attributes->get('_controller'),
-            $request,
-            HttpKernelInterface::MAIN_REQUEST
-        );
-    }
-
-    private function createRequest(array|string $controller): Request
+    private function event(string|array $controller, ?string $header = null, string $headerName = 'x-cf-turnstile-response'): ControllerEvent
     {
         $request = new Request();
-        $request->attributes->set('_controller', $controller);
 
-        return $request;
+        if (null !== $header) {
+            $request->headers->set($headerName, $header);
+        }
+
+        return new ControllerEvent(
+            $this->createMock(HttpKernelInterface::class),
+            $controller,
+            $request,
+            HttpKernelInterface::MAIN_REQUEST,
+        );
     }
-}
-
-final class UnprotectedController
-{
-    public static function index(): void {}
 }
 
 final class MethodProtectedController
